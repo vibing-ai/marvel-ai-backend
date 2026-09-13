@@ -22,6 +22,7 @@ pytube
 unstructured
 python-pptx
 docx2txt
+python-docx
 networkx
 pandas
 xlrd

@@ -151,28 +151,17 @@ class WritingFeedbackGeneratorArgs(BaseModel):
     writing_to_review: str
     criteria_file_url: str
     criteria_file_type: str
-    writing_to_review_file_url: str
-    writing_to_review_file_type: str
+    wtr_file_url: str
+    wtr_file_type: str
     lang: Optional[str] = "en"
-
+    
 class NoteGeneratorArgs(BaseModel):
-    focus: str
-    page_layout: str
-    text_input: str
-    file_type: str
-    file_url: str
-    lang: Optional[str] = "en"
-
-class OutlineGeneratorInput(BaseModel):
-    n_slides: int
-    topic: str
-    instructional_level: str
-    file_url: str
-    file_type: str
-    lang: Optional[str] = "en"
-
-class SlideGeneratorInput(BaseModel):
-    slides_titles: List[str]
-    instructional_level: str
-    topic: str
-    lang: Optional[str] = "en"
+    focus: str = ""
+    # Not constrained with Literal: unrecognized values are rejected with a
+    # clear error by NoteGeneratorPipeline instead of failing validation here.
+    page_layout: str = "bullet_points"
+    text_input: str = ""
+    file_url: Optional[str] = ""
+    file_type: Optional[str] = ""
+    lang: str = "en"
+    export_format: Optional[str] = ""

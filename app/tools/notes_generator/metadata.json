@@ -26,10 +26,15 @@
             "name": "file_url",
             "type": "text"
         },
-      
+
         {
             "label": "Language",
             "name": "lang",
+            "type": "text"
+        },
+        {
+            "label": "Export Format",
+            "name": "export_format",
             "type": "text"
         }
     ]
