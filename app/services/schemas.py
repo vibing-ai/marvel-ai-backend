@@ -3,7 +3,6 @@ from typing import Optional, List, Any, Literal, Union
 from enum import Enum
 from app.services.assistant_registry import AssistantInputs
 from app.services.tool_registry import BaseTool
-from typing import Dict
 
 class User(BaseModel):
     id: str
@@ -156,16 +155,6 @@ class WritingFeedbackGeneratorArgs(BaseModel):
     wtr_file_type: str
     lang: Optional[str] = "en"
     
-class NotesGeneratorArgs(BaseModel):
-    input_text: str
-    focus: str
-    file_url: Optional[str] = None
-    file_type: Optional[str] = None
-    lang: str = "en"
-
-class NotesResponse(BaseModel):
-    data: Dict[str, Any]
-
 class NoteGeneratorArgs(BaseModel):
     focus: str = ""
     # Not constrained with Literal: unrecognized values are rejected with a
