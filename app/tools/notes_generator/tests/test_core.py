@@ -1,34 +1,18 @@
 import pytest
 from app.tools.notes_generator.core import executor
-from app.tools.notes_generator.tools import GenerateNotesOutput
-from app.tools.notes_generator.tools import NoteGeneratorPipeline
-from app.tools.notes_generator.tools import Document
-from app.tools.notes_generator.core import NoteGeneratorArgs
-from langchain_core.output_parsers import JsonOutputParser
-from app.tools.notes_generator.tools import BulletPoints
+from app.tools.notes_generator.tools import GenerateNotesOutput, BulletPoints, Paragraph, Table
 
- 
 base_attributes = {
     "focus": "Summarize the key steps of photosynthesis.",
     "page_layout": "bullet points",
     "text_input": "Photosynthesis is a process used by plants to convert sunlight into energy.",
-    "file_type": "pdf",
-    "file_url": "https://firebasestorage.googleapis.com/v0/b/kai-ai-f63c8.appspot.com/o/uploads%2F510f946e-823f-42d7-b95d-d16925293946-Linear%20Regression%20Stat%20Yale.pdf?alt=media&token=caea86aa-c06b-4cde-9fd0-42962eb72ddd",
-    "lang": "en"
-    
+    "file_type": "",
+    "file_url": "",
+    "lang": "en",
 }
-mock_args = NoteGeneratorArgs(
-        focus = base_attributes["focus"],
-        page_layout = base_attributes["page_layout"],
-        text_input = base_attributes["text_input"],
-        file_type = base_attributes["file_type"],
-        file_url = base_attributes["file_url"],
-        lang = base_attributes["lang"]
-    )
-mock_parser = JsonOutputParser(pydantic_object=BulletPoints)
 
 
-#Test the executor function (Integration test)
+# Test the executor function (Integration test - requires GOOGLE_API_KEY)
 def test_executor_normal_operation():
     """Test the executor function with valid inputs."""
     result = executor(
@@ -38,27 +22,79 @@ def test_executor_normal_operation():
         file_type=base_attributes["file_type"],
         file_url=base_attributes["file_url"],
         lang=base_attributes["lang"],
-        verbose=False        
+        verbose=False
     )
-    
-    assert isinstance(result, BulletPoints)
+
+    assert isinstance(result, GenerateNotesOutput)
     assert hasattr(result, "title")
     assert hasattr(result, "notes")
+    assert isinstance(result.notes, BulletPoints)
 
 
- 
-# def test_executor_no_page_layout():
-#     """Test the executor function with no page layout provided."""
-#     with pytest.raises(ValueError, match="No page layout provided for note generation."):
-#         executor(
-#             focus=base_attributes["focus"],
-#             page_layout="",
-#             text_input=base_attributes["text_input"],
-#             file_type=base_attributes["file_type"],
-#             file_url=base_attributes["file_url"],
-#             lang=base_attributes["lang"],
-#             verbose=False            
-#         )
+def test_executor_paragraph_layout():
+    """Test the executor function with the paragraph layout."""
+    result = executor(
+        focus=base_attributes["focus"],
+        page_layout="paragraph",
+        text_input=base_attributes["text_input"],
+        file_type=base_attributes["file_type"],
+        file_url=base_attributes["file_url"],
+        lang=base_attributes["lang"],
+        verbose=False
+    )
+
+    assert isinstance(result, GenerateNotesOutput)
+    assert isinstance(result.notes, Paragraph)
+
+
+def test_executor_table_layout():
+    """Test the executor function with the table layout."""
+    result = executor(
+        focus=base_attributes["focus"],
+        page_layout="table",
+        text_input=base_attributes["text_input"],
+        file_type=base_attributes["file_type"],
+        file_url=base_attributes["file_url"],
+        lang=base_attributes["lang"],
+        verbose=False
+    )
+
+    assert isinstance(result, GenerateNotesOutput)
+    assert isinstance(result.notes, Table)
+
+
+def test_executor_with_export_format():
+    """Test that requesting an export_format attaches a base64-encoded export."""
+    result = executor(
+        focus=base_attributes["focus"],
+        page_layout=base_attributes["page_layout"],
+        text_input=base_attributes["text_input"],
+        file_type=base_attributes["file_type"],
+        file_url=base_attributes["file_url"],
+        lang=base_attributes["lang"],
+        export_format="pdf",
+        verbose=False
+    )
+
+    assert isinstance(result, GenerateNotesOutput)
+    assert result.export_format == "pdf"
+    assert result.export_filename.endswith(".pdf")
+    assert result.export_content_base64
+
+
+def test_executor_no_page_layout():
+    """Test the executor function with no page layout provided."""
+    with pytest.raises(ValueError, match="No page layout provided for note generation."):
+        executor(
+            focus=base_attributes["focus"],
+            page_layout="",
+            text_input=base_attributes["text_input"],
+            file_type=base_attributes["file_type"],
+            file_url=base_attributes["file_url"],
+            lang=base_attributes["lang"],
+            verbose=False
+        )
+
 
 def test_executor_no_input():
     """Test the executor function with no input provided."""
@@ -72,23 +108,24 @@ def test_executor_no_input():
             lang=base_attributes["lang"],
             verbose=False
         )
-def test_executor_no_filetype__error():
-    """Test the executor function without a file type."""
 
+
+def test_executor_no_filetype_error():
+    """Test the executor function without a file type."""
     with pytest.raises(ValueError, match="Error in executor: No file type provided for document loading."):
         executor(
             focus=base_attributes["focus"],
             page_layout=base_attributes["page_layout"],
             text_input="",
             file_type="",
-            file_url=base_attributes["file_url"],
+            file_url="https://filesamples.com/samples/document/pdf/sample1.pdf",
             lang=base_attributes["lang"],
             verbose=False
         )
-    
-def test_executor_loader_error():
-    """Test the executor function without an invalid filetype and fileurl."""
 
+
+def test_executor_loader_error():
+    """Test the executor function with an invalid file type and file URL."""
     with pytest.raises(ValueError, match="Error in executor: Document loading failed"):
         executor(
             focus=base_attributes["focus"],
@@ -99,65 +136,17 @@ def test_executor_loader_error():
             lang=base_attributes["lang"],
             verbose=False
         )
-#Test for NoteGeneratorPipeline
-def test_note_generator_pipeline_init():
-    """Test initialization of NoteGeneratorPipeline."""
-    pipeline = NoteGeneratorPipeline(args=None, verbose=False)
-    assert pipeline.args is None
-    assert pipeline.verbose is False
-
-def test_note_generator_pipeline_compile_vectorstore():
-    """Test the compile_vectorstore method."""
-    pipeline = NoteGeneratorPipeline(args=None, verbose=False)
-    documents = [Document(page_content="Sample document content")]
-    pipeline.compile_vectorstore(documents)
-    assert pipeline.vectorstore is not None
-    assert pipeline.retriever is not None
-
-# def test_note_generator_pipeline_generate_context():
-#     """Test the generate_context method."""
-#     pipeline = NoteGeneratorPipeline(args=None, verbose=False)
-#     documents = [Document(page_content="Photosynthesis is a process used by plants to convert sunlight into energy.")]
-#     pipeline.compile_vectorstore(documents)
-#     context = pipeline.generate_context("Provide general context for the topic to create notes.")
-#     assert isinstance(context, list)
-
-# def test_note_generator_pipeline_compile_pipeline():
-    # """Test the compile_pipeline method."""   
-    # pipeline = NoteGeneratorPipeline(args=None, verbose=False)
-    # pipeline.args = mock_args
-    # pipeline.parsers = JsonOutputParser(pydantic_object=BulletPoints)
-    # compiled_pipeline = pipeline.compile_pipeline()
-    # assert compiled_pipeline is not None
-
-# def test_note_generator_pipeline_generate_notes():
-#     """Test the generate_notes method."""
-#     pipeline = NoteGeneratorPipeline(args=None, verbose=False)
-#     pipeline.args = mock_args
-#     pipeline.parsers = mock_parser
-#     documents = [Document(page_content=base_attributes["text_input"])]
-#     result = pipeline.generate_notes(documents)
-#     assert isinstance(result, GenerateNotesOutput)
-#     assert result.title == "Generated Notes in bullet points format"
-#     assert isinstance(result.notes, str)
-
-def test_note_generator_pipeline_invalid_page_layout():
-    """Test the generate_notes method with an invalid page layout."""
-    pipeline = NoteGeneratorPipeline(args=None, verbose=False)
-    pipeline.args=mock_args
-    pipeline.args.page_layout = "invalid"
-    pipeline.parsers = mock_parser
-    with pytest.raises(ValueError) as exc_info:
-        pipeline.generate_notes([])
-        assert isinstance(exc_info.value, ValueError)
-
-# def test_generate_notes_output_model():
-#     """Test the GenerateNotesOutput model."""
-#     output = GenerateNotesOutput(title="Test Title", notes="Test Notes")
-#     assert output.title == "Test Title"
-#     assert output.notes == "Test Notes"
 
 
-
-
-    
+def test_executor_invalid_page_layout():
+    """An unsupported page_layout should raise a clear ValueError."""
+    with pytest.raises(ValueError, match="Unsupported page_layout"):
+        executor(
+            focus=base_attributes["focus"],
+            page_layout="not_a_real_layout",
+            text_input=base_attributes["text_input"],
+            file_type=base_attributes["file_type"],
+            file_url=base_attributes["file_url"],
+            lang=base_attributes["lang"],
+            verbose=False
+        )

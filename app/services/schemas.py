@@ -165,3 +165,14 @@ class NotesGeneratorArgs(BaseModel):
 
 class NotesResponse(BaseModel):
     data: Dict[str, Any]
+
+class NoteGeneratorArgs(BaseModel):
+    focus: str = ""
+    # Not constrained with Literal: unrecognized values are rejected with a
+    # clear error by NoteGeneratorPipeline instead of failing validation here.
+    page_layout: str = "bullet_points"
+    text_input: str = ""
+    file_url: Optional[str] = ""
+    file_type: Optional[str] = ""
+    lang: str = "en"
+    export_format: Optional[str] = ""
